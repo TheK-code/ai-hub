@@ -1,0 +1,6 @@
+# 依赖包（266MB，npm install 可重建）
+node_modules/
+
+# 日志与临时文件
+*.log
+*.tmp
