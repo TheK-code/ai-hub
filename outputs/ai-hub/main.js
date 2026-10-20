@@ -108,6 +108,8 @@ const TITLEBAR_H = 38;
 const TABBAR_H = 0;   // 标签栏已移除，由标题栏显示当前服务名
 const BROADCAST_H_COLLAPSED = 36;  // 广播面板收起高度
 const BROADCAST_H_EXPANDED = 280;  // 广播面板展开高度（含图片预览区）
+const WIN_RESTORE_W = 800;  // 点"还原"直接回到的默认尺寸（=最小尺寸），不恢复最大化前的任意大小
+const WIN_RESTORE_H = 520;
 let broadcastPanelHeight = BROADCAST_H_COLLAPSED;  // 当前广播面板高度
 let broadcastExpandedHeight = BROADCAST_H_EXPANDED;  // 记住用户拖动调节后的展开高度
 
@@ -1113,8 +1115,15 @@ ipcMain.handle('get-view-info', (event, { tabId }) => {
 // 窗口控制（无边框窗口的最小化/最大化/关闭）
 ipcMain.handle('win-minimize', () => mainWindow?.minimize());
 ipcMain.handle('win-maximize', () => {
-  if (mainWindow?.isMaximized()) mainWindow.unmaximize();
-  else mainWindow?.maximize();
+  if (!mainWindow) return;
+  if (mainWindow.isMaximized()) {
+    mainWindow.unmaximize();
+    const b = mainWindow.getContentBounds();
+    mainWindow.setContentBounds({ x: b.x, y: b.y, width: WIN_RESTORE_W, height: WIN_RESTORE_H });
+    mainWindow.center();
+  } else {
+    mainWindow.maximize();
+  }
 });
 ipcMain.handle('win-close', () => mainWindow?.close());
 ipcMain.handle('win-is-maximized', () => mainWindow?.isMaximized() ?? false);
