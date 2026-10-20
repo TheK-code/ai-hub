@@ -104,7 +104,7 @@ let viewsHidden = false;        // 弹窗/对比视图打开时为 true，禁止
 
 // 布局常量（与 renderer 侧的 CSS 对应）
 const SIDEBAR_W = 64;
-const TITLEBAR_H = 32;
+const TITLEBAR_H = 38;
 const TABBAR_H = 0;   // 标签栏已移除，由标题栏显示当前服务名
 const BROADCAST_H_COLLAPSED = 36;  // 广播面板收起高度
 const BROADCAST_H_EXPANDED = 280;  // 广播面板展开高度（含图片预览区）
