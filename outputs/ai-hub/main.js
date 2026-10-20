@@ -1119,6 +1119,20 @@ ipcMain.handle('win-maximize', () => {
 ipcMain.handle('win-close', () => mainWindow?.close());
 ipcMain.handle('win-is-maximized', () => mainWindow?.isMaximized() ?? false);
 
+// ── 单实例锁：重复启动时聚焦已有窗口 ─────────────────────────────────────────
+const gotSingleLock = app.requestSingleInstanceLock();
+if (!gotSingleLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
+
 // ── 应用生命周期 ──────────────────────────────────────────────────────────────
 app.whenReady().then(() => {
   // 任务栏身份：让任务栏/alt-tab 显示 AI Hub 而不是默认的 Electron
