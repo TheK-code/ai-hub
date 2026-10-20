@@ -5,6 +5,8 @@
 ## 2026-10-20
 
 ### 修复
+- **运行时多余的 CMD 黑窗口**：「一键启动.bat」改为直接后台启动 electron.exe，控制台在应用拉起后自动关闭（首次安装依赖时仍会显示进度）。
+- **任务栏显示默认 Electron 图标/名称**：新增应用专属图标 `app.ico`（深色圆角 + 蓝色渐变 AI + 绿点），窗口与任务栏使用该图标；设置 AppUserModelId 让任务栏/alt-tab 身份显示 AI Hub。任务管理器进程名仍为 electron.exe（属正常现象，打包成独立 exe 后才会改变）。
 - **Copilot 反复要求登录**：微软已把 Copilot 消费者版主站迁至 `copilot.com`（旧地址 copilot.microsoft.com 上没有登录态），服务网址更新为 `https://www.copilot.com`。已验证打开即自动恢复登录（Cookie 分区数据未变，原登录凭证直接生效）。
 - **最大化按钮状态图标**：窗口最大化后标题栏按钮自动切换为「还原」双方块图标（同 Qoder/VS Code），还原后变回单方块「最大化」，悬停提示同步切换。
 

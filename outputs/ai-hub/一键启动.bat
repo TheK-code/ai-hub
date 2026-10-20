@@ -50,5 +50,12 @@ if not exist "node_modules" (
 )
 
 :: ── 启动应用 ──
-echo   AI Hub 正在启动...
-call npx electron .
+:: 直接后台启动 electron.exe，本控制台立即关闭，不留黑窗口
+if not exist "node_modules\electron\dist\electron.exe" (
+    echo [错误] 未找到 electron.exe，请先完成依赖安装
+    pause
+    exit /b 1
+)
+echo   AI Hub 正在启动，本窗口将自动关闭...
+start "" "%~dp0node_modules\electron\dist\electron.exe" "%~dp0."
+exit

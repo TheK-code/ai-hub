@@ -118,6 +118,7 @@ function createMainWindow() {
     minWidth: 800,
     minHeight: 520,
     frame: false,
+    icon: path.join(__dirname, 'app.ico'),
     backgroundColor: '#1e1e1e',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1073,6 +1074,8 @@ ipcMain.handle('win-is-maximized', () => mainWindow?.isMaximized() ?? false);
 
 // ── 应用生命周期 ──────────────────────────────────────────────────────────────
 app.whenReady().then(() => {
+  // 任务栏身份：让任务栏/alt-tab 显示 AI Hub 而不是默认的 Electron
+  app.setAppUserModelId('com.xpeng.aihub');
   createMainWindow();
 
   // 全局快捷键：缩放（优先级高于 BrowserView 的键盘捕获）
