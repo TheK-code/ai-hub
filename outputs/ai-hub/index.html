@@ -824,11 +824,13 @@
       top: var(--titlebar-h);
       left: var(--sidebar-w);
       right: 0;
-      bottom: 0;
+      /* 给底部 Prompt 面板让位：展开时 JS 同步 --broadcast-h，收起时 fallback 到折叠高度 */
+      bottom: var(--broadcast-h, var(--broadcast-collapsed));
       background: var(--bg-base);
       z-index: 2500;
       display: none;
       flex-direction: column;
+      transition: bottom 0.2s ease;
     }
     #compare-view.show { display: flex; }
     #compare-toolbar {

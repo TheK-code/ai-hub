@@ -456,6 +456,13 @@ zoomSliderEl.addEventListener('dblclick', () => zoomReset());
 
 // ── Broadcast Panel ───────────────────────────────────────────────────────────
 // 状态（开/关、高度）真身在主进程，renderer 收 broadcast-panel-state 事件后同步 UI
+// 对比视图打开时也显示 Prompt 面板：把面板当前高度同步给 #compare-view 的 bottom
+function syncCompareBottom() {
+  const root = document.documentElement.style;
+  if (broadcastOpen) root.setProperty('--broadcast-h', broadcastHeightCur + 'px');
+  else root.removeProperty('--broadcast-h');
+}
+
 function applyBroadcastState(open, height) {
   const wasOpen = broadcastOpen;
   broadcastOpen = open;
@@ -464,6 +471,7 @@ function applyBroadcastState(open, height) {
   broadcastPanel.classList.toggle('expanded', open);
   broadcastPanel.style.height = open ? broadcastHeightCur + 'px' : '';
   broadcastToggleBtn.innerHTML = open ? '收起 &#x25BC;' : '展开 &#x25B2;';
+  syncCompareBottom();
   if (open && !wasOpen) {
     // 初始目标 = 当前所有已打开（激活）的服务；没有打开的 tab 时全选已启用服务
     const openServiceIds = tabs.map(t => t.serviceId);
@@ -499,6 +507,7 @@ broadcastResizeHandle.addEventListener('pointerdown', (e) => {
     const h = Math.max(120, Math.min(maxH, Math.round(startH + (startY - ev.clientY))));
     broadcastHeightCur = h;
     broadcastPanel.style.height = h + 'px';
+    syncCompareBottom();
     window.api.setBroadcastHeight(h);
   };
   const onUp = () => {
