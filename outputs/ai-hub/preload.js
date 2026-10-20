@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('api', {
   // 广播（支持 autoSend 和 images 参数）
   broadcast: (text, tabIds, autoSend, images) => ipcRenderer.invoke('broadcast', { text, tabIds, autoSend, images }),
   setBroadcastPanel: (expanded) => ipcRenderer.invoke('set-broadcast-panel', { expanded }),
+  toggleBroadcastPanel: () => ipcRenderer.invoke('toggle-broadcast-panel'),
+  setBroadcastHeight: (height) => ipcRenderer.invoke('set-broadcast-height', { height }),
 
   // 广播历史持久化
   loadHistory: () => ipcRenderer.invoke('load-history'),
@@ -57,5 +59,8 @@ contextBridge.exposeInMainWorld('api', {
   },
   onZoomChanged: (callback) => {
     ipcRenderer.on('zoom-changed', (event, data) => callback(data));
+  },
+  onBroadcastPanelState: (callback) => {
+    ipcRenderer.on('broadcast-panel-state', (event, data) => callback(data));
   },
 });

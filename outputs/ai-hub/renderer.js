@@ -3,6 +3,7 @@ let services = [];          // 完整服务列表（含 enabled, faviconPath, or
 let tabs = [];              // { tabId, serviceId, name, color, loading }
 let activeTabId = null;
 let broadcastOpen = false;
+let broadcastHeightCur = 280;  // 当前展开高度（可拖动调节，本地持久化）
 let broadcastTargets = new Set();  // serviceIds（所有已启用的服务）
 let autoSend = true;
 let currentZoom = 1.0;
@@ -127,13 +128,18 @@ function loadLocalConfig() {
     if (saved) {
       const cfg = JSON.parse(saved);
       if (typeof cfg.autoSend === 'boolean') autoSend = cfg.autoSend;
+      if (Number.isFinite(cfg.broadcastHeight) && cfg.broadcastHeight >= 120) {
+        broadcastHeightCur = Math.round(cfg.broadcastHeight);
+        // 面板收起时主进程仅记住高度；展开状态下同步面板样式
+        window.api.setBroadcastHeight(broadcastHeightCur);
+      }
     }
   } catch (e) { /* ignore */ }
 }
 
 function saveLocalConfig() {
   try {
-    localStorage.setItem('ai-hub-local-config', JSON.stringify({ autoSend }));
+    localStorage.setItem('ai-hub-local-config', JSON.stringify({ autoSend, broadcastHeight: broadcastHeightCur }));
   } catch (e) { /* ignore */ }
 }
 
@@ -449,13 +455,16 @@ zoomSliderEl.addEventListener('input', () => {
 zoomSliderEl.addEventListener('dblclick', () => zoomReset());
 
 // ── Broadcast Panel ───────────────────────────────────────────────────────────
-function toggleBroadcast() {
-  broadcastOpen = !broadcastOpen;
-  broadcastPanel.classList.toggle('collapsed', !broadcastOpen);
-  broadcastPanel.classList.toggle('expanded', broadcastOpen);
-  broadcastToggleBtn.innerHTML = broadcastOpen ? '收起 &#x25BC;' : '展开 &#x25B2;';
-  window.api.setBroadcastPanel(broadcastOpen);
-  if (broadcastOpen) {
+// 状态（开/关、高度）真身在主进程，renderer 收 broadcast-panel-state 事件后同步 UI
+function applyBroadcastState(open, height) {
+  const wasOpen = broadcastOpen;
+  broadcastOpen = open;
+  if (open && Number.isFinite(height)) broadcastHeightCur = height;
+  broadcastPanel.classList.toggle('collapsed', !open);
+  broadcastPanel.classList.toggle('expanded', open);
+  broadcastPanel.style.height = open ? broadcastHeightCur + 'px' : '';
+  broadcastToggleBtn.innerHTML = open ? '收起 &#x25BC;' : '展开 &#x25B2;';
+  if (open && !wasOpen) {
     // 初始目标 = 当前所有已打开（激活）的服务；没有打开的 tab 时全选已启用服务
     const openServiceIds = tabs.map(t => t.serviceId);
     if (openServiceIds.length > 0) {
@@ -466,6 +475,43 @@ function toggleBroadcast() {
     renderBroadcastTargets();
   }
 }
+
+function toggleBroadcast() {
+  window.api.toggleBroadcastPanel();
+}
+
+window.api.onBroadcastPanelState(({ open, height }) => {
+  applyBroadcastState(open, height);
+  if (open) broadcastTextarea.focus();
+});
+
+// 拖动面板上边缘调节展开高度（实时同步主进程的 view bounds，松手后持久化）
+const broadcastResizeHandle = document.getElementById('broadcast-resize-handle');
+broadcastResizeHandle.addEventListener('pointerdown', (e) => {
+  if (!broadcastOpen) return;
+  e.preventDefault();
+  try { broadcastResizeHandle.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件无活动指针 */ }
+  broadcastPanel.classList.add('dragging');
+  const startY = e.clientY;
+  const startH = broadcastPanel.offsetHeight;
+  const onMove = (ev) => {
+    const maxH = Math.max(160, window.innerHeight - 140);  // 至少给内容区留 ~100px
+    const h = Math.max(120, Math.min(maxH, Math.round(startH + (startY - ev.clientY))));
+    broadcastHeightCur = h;
+    broadcastPanel.style.height = h + 'px';
+    window.api.setBroadcastHeight(h);
+  };
+  const onUp = () => {
+    broadcastPanel.classList.remove('dragging');
+    broadcastResizeHandle.removeEventListener('pointermove', onMove);
+    broadcastResizeHandle.removeEventListener('pointerup', onUp);
+    broadcastResizeHandle.removeEventListener('pointercancel', onUp);
+    saveLocalConfig();
+  };
+  broadcastResizeHandle.addEventListener('pointermove', onMove);
+  broadcastResizeHandle.addEventListener('pointerup', onUp);
+  broadcastResizeHandle.addEventListener('pointercancel', onUp);
+});
 
 function renderBroadcastTargets() {
   broadcastTargetsEl.innerHTML = '<span class="target-label">目标:</span>';
@@ -1274,12 +1320,9 @@ document.addEventListener('keydown', (e) => {
     if (broadcastOpen) sendBroadcast();
   }
   // Ctrl+T: toggle broadcast
-  if (e.ctrlKey && e.key === 't' && !e.shiftKey) {
-    if (!broadcastOpen) {
-      e.preventDefault();
-      toggleBroadcast();
-      broadcastTextarea.focus();
-    }
+  if (e.ctrlKey && !e.shiftKey && (e.key === 't' || e.key === 'T')) {
+    e.preventDefault();
+    toggleBroadcast();
   }
   // Ctrl+W: close tab
   if (e.ctrlKey && e.key === 'w') {

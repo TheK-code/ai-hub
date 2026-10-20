@@ -363,6 +363,7 @@
 
     /* ── Broadcast Panel ───────────────────────────────────────────── */
     #broadcast-panel {
+      position: relative;
       background: var(--bg-surface);
       border-top: 1px solid var(--border);
       flex-shrink: 0;
@@ -373,6 +374,30 @@
     }
     #broadcast-panel.collapsed { height: var(--broadcast-collapsed); }
     #broadcast-panel.expanded { height: var(--broadcast-expanded); }
+    #broadcast-panel.dragging { transition: none; }
+
+    /* 拖动调节高度把手（面板上边缘） */
+    #broadcast-resize-handle {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 8px;
+      cursor: ns-resize;
+      z-index: 20;
+      display: none;
+    }
+    #broadcast-panel.expanded #broadcast-resize-handle { display: block; }
+    #broadcast-resize-handle::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 50%;
+      width: 36px; height: 3px;
+      transform: translateX(-50%);
+      border-radius: 2px;
+      background: transparent;
+      transition: background var(--transition);
+    }
+    #broadcast-resize-handle:hover::after { background: var(--accent); }
+    #broadcast-panel.dragging #broadcast-resize-handle::after { background: var(--accent); }
 
     /* Header */
     #broadcast-header {
@@ -1146,6 +1171,7 @@
 
       <!-- Broadcast Panel -->
       <div id="broadcast-panel" class="collapsed">
+        <div id="broadcast-resize-handle" title="拖动调节高度"></div>
         <div id="broadcast-header" onclick="toggleBroadcast()">
           <div class="bh-left">
             <span class="bh-icon">&#x1F4E1;</span>

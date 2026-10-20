@@ -109,6 +109,7 @@ const TABBAR_H = 0;   // 标签栏已移除，由标题栏显示当前服务名
 const BROADCAST_H_COLLAPSED = 36;  // 广播面板收起高度
 const BROADCAST_H_EXPANDED = 280;  // 广播面板展开高度（含图片预览区）
 let broadcastPanelHeight = BROADCAST_H_COLLAPSED;  // 当前广播面板高度
+let broadcastExpandedHeight = BROADCAST_H_EXPANDED;  // 记住用户拖动调节后的展开高度
 
 // ── 主窗口 ────────────────────────────────────────────────────────────────────
 function createMainWindow() {
@@ -204,6 +205,16 @@ function createView(tabId, serviceId) {
   ses.setPermissionRequestHandler((wc, permission, callback) => {
     const allowed = ['clipboard-read', 'clipboard-sanitized-write', 'notifications', 'fullscreen'];
     callback(allowed.includes(permission));
+  });
+
+  // Ctrl+T 切换广播面板：焦点在 AI 网页内时键盘走 view 的输入管线，
+  // 主窗口 DOM 监听收不到，需在 view 侧拦截（主窗口自身的由 renderer 键盘监听处理）
+  view.webContents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && input.control && !input.alt && !input.meta && !input.shift
+        && input.key && input.key.toLowerCase() === 't') {
+      event.preventDefault();
+      toggleBroadcastPanel();
+    }
   });
 
   const bounds = getViewBounds();
@@ -843,10 +854,46 @@ ipcMain.handle('get-zoom', (event, { tabId }) => {
   return { factor: getViewZoom(tabId) };
 });
 
-// 广播面板展开/收起 → 重新调整 BrowserView bounds
-ipcMain.handle('set-broadcast-panel', (event, { expanded }) => {
-  broadcastPanelHeight = expanded ? BROADCAST_H_EXPANDED : BROADCAST_H_COLLAPSED;
+// 广播面板状态统一由主进程管理（高度/开关），renderer 通过 broadcast-panel-state 事件同步 UI
+function clampBroadcastHeight(h) {
+  return Math.max(120, Math.min(800, Math.round(h)));
+}
+function broadcastPanelOpen() {
+  return broadcastPanelHeight !== BROADCAST_H_COLLAPSED;
+}
+function notifyBroadcastPanelState() {
+  mainWindow?.webContents.send('broadcast-panel-state', {
+    open: broadcastPanelOpen(),
+    height: broadcastPanelHeight,
+  });
+}
+function toggleBroadcastPanel() {
+  if (broadcastPanelOpen()) {
+    broadcastExpandedHeight = broadcastPanelHeight;
+    broadcastPanelHeight = BROADCAST_H_COLLAPSED;
+  } else {
+    broadcastPanelHeight = broadcastExpandedHeight;
+  }
   reflowActiveView();
+  notifyBroadcastPanelState();
+}
+ipcMain.handle('set-broadcast-panel', (event, { expanded }) => {
+  broadcastPanelHeight = expanded ? broadcastExpandedHeight : BROADCAST_H_COLLAPSED;
+  reflowActiveView();
+  notifyBroadcastPanelState();
+  return { ok: true };
+});
+// 拖动调节展开高度（拖动过程实时调用；面板收起时仅记住高度供下次展开使用）
+ipcMain.handle('set-broadcast-height', (event, { height }) => {
+  broadcastExpandedHeight = clampBroadcastHeight(height);
+  if (broadcastPanelOpen()) {
+    broadcastPanelHeight = broadcastExpandedHeight;
+    reflowActiveView();
+  }
+  return { ok: true };
+});
+ipcMain.handle('toggle-broadcast-panel', () => {
+  toggleBroadcastPanel();
   return { ok: true };
 });
 
