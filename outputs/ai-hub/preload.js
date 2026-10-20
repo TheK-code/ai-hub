@@ -46,6 +46,11 @@ contextBridge.exposeInMainWorld('api', {
   winClose: () => ipcRenderer.invoke('win-close'),
   winIsMaximized: () => ipcRenderer.invoke('win-is-maximized'),
 
+  // 最大化状态变化（renderer 用于切换 最大化/还原 图标）
+  onWinMaxState: (callback) => {
+    ipcRenderer.on('win-max-state', (event, maximized) => callback(maximized));
+  },
+
   // 事件监听
   onViewLoading: (callback) => {
     ipcRenderer.on('view-loading', (event, data) => callback(data));

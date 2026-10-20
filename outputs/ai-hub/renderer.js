@@ -52,6 +52,7 @@ const compareEl = document.getElementById('compare-view');
 const compareGrid = document.getElementById('compare-grid');
 const compareCountEl = document.getElementById('compare-count');
 const comparePromptEl = document.getElementById('compare-prompt');
+const maximizeBtn = document.getElementById('maximize-btn');
 
 // ── Icon helper (fallback for services without favicon) ───────────────────────
 function makeIconDataUri(name, color) {
@@ -72,6 +73,14 @@ function getServiceIcon(svc) {
   return makeIconDataUri(svc.name, svc.color);
 }
 
+// ── 最大化/还原图标（跟随窗口状态切换，同 Qoder/VS Code）──────────────────────
+const ICON_MAXIMIZE = '<svg width="11" height="11" viewBox="0 0 11 11" fill="none"><rect x="0.5" y="0.5" width="10" height="10" stroke="currentColor"/></svg>';
+const ICON_RESTORE = '<svg width="11" height="11" viewBox="0 0 11 11" fill="none"><rect x="0.5" y="3.5" width="7" height="7" stroke="currentColor"/><path d="M3.5 3.5V0.5h7v7h-3" stroke="currentColor"/></svg>';
+function applyMaxIcon(maximized) {
+  maximizeBtn.innerHTML = maximized ? ICON_RESTORE : ICON_MAXIMIZE;
+  maximizeBtn.title = maximized ? '还原' : '最大化';
+}
+
 // ── Init ──────────────────────────────────────────────────────────────────────
 async function init() {
   services = await window.api.getServices();
@@ -82,6 +91,8 @@ async function init() {
   setupImageHandlers();
   setupClipboardImport();
   updateZoomDisplay();
+  window.api.winIsMaximized().then(applyMaxIcon);
+  window.api.onWinMaxState(applyMaxIcon);
 
   // Auto-send checkbox
   autoSendCb.checked = autoSend;

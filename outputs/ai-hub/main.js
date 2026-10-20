@@ -115,8 +115,8 @@ function createMainWindow() {
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
-    minWidth: 900,
-    minHeight: 600,
+    minWidth: 800,
+    minHeight: 520,
     frame: false,
     backgroundColor: '#1e1e1e',
     webPreferences: {
@@ -142,6 +142,10 @@ function createMainWindow() {
   // Windows 最大化/还原会先过冲再回落，结束后需用最终尺寸补偿一次
   mainWindow.on('maximize', () => scheduleReflow(150));
   mainWindow.on('unmaximize', () => scheduleReflow(150));
+  // 最大化状态变化 → 通知 renderer 切换标题栏 最大化/还原 图标
+  const sendMaxState = () => mainWindow?.webContents.send('win-max-state', mainWindow.isMaximized());
+  mainWindow.on('maximize', sendMaxState);
+  mainWindow.on('unmaximize', sendMaxState);
   mainWindow.on('enter-full-screen', () => scheduleReflow(150));
   mainWindow.on('leave-full-screen', () => scheduleReflow(150));
 
