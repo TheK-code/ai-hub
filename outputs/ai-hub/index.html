@@ -96,7 +96,7 @@
       flex-shrink: 0;
     }
 
-    /* Zoom slider（仅一条滑块；悬停/拖动时左侧浮出百分比，双击重置 100%） */
+    /* Zoom slider（仅一条滑块；悬停/拖动时左侧浮出「− 百分比 +」微调面板，双击重置 100%） */
     .zoom-controls {
       display: flex;
       align-items: center;
@@ -112,29 +112,55 @@
       cursor: pointer;
     }
     .zoom-slider-wrap.disabled { cursor: default; }
-    .zoom-slider-wrap .zoom-value {
+    .zoom-popover {
       position: absolute;
-      right: calc(100% + 8px);
+      right: 100%;
       top: 50%;
-      transform: translateY(-50%) scale(0.92);
-      padding: 2px 7px;
-      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 4px;
+      border-radius: 9px;
       background: var(--bg-hover);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-50%) translateX(4px) scale(0.96);
+      transition: opacity var(--transition), transform var(--transition);
+      white-space: nowrap;
+    }
+    .zoom-slider-wrap:hover .zoom-popover,
+    .zoom-slider-wrap.dragging .zoom-popover {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(-50%) translateX(0) scale(1);
+    }
+    .zoom-slider-wrap.disabled .zoom-popover { display: none; }
+    .zoom-popover .zoom-step {
+      width: 18px; height: 18px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition), color var(--transition);
+    }
+    .zoom-popover .zoom-step:hover { background: var(--bg-active); color: var(--text-primary); }
+    .zoom-popover .zoom-step:active { background: var(--accent); color: #fff; }
+    .zoom-popover .zoom-value {
+      min-width: 34px;
+      text-align: center;
       color: var(--text-secondary);
       font-size: 11px;
       line-height: 1.2;
       letter-spacing: 0.3px;
-      white-space: nowrap;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity var(--transition), transform var(--transition);
     }
-    .zoom-slider-wrap:hover .zoom-value,
-    .zoom-slider-wrap.dragging .zoom-value {
-      opacity: 1;
-      transform: translateY(-50%) scale(1);
-    }
-    .zoom-slider-wrap.disabled .zoom-value { display: none; }
     #zoom-slider {
       width: 100%;
       height: 14px;
@@ -1126,7 +1152,11 @@
     <div class="titlebar-right">
       <div class="zoom-controls">
         <div class="zoom-slider-wrap" id="zoom-slider-wrap" title="拖动调整缩放 · 双击重置为 100%">
-          <span class="zoom-value" id="zoom-value">100%</span>
+          <div class="zoom-popover">
+            <button type="button" class="zoom-step" id="zoom-step-out" title="缩小 (Ctrl+-)" aria-label="缩小">&#x2212;</button>
+            <span class="zoom-value" id="zoom-value">100%</span>
+            <button type="button" class="zoom-step" id="zoom-step-in" title="放大 (Ctrl+=)" aria-label="放大">+</button>
+          </div>
           <input type="range" id="zoom-slider" min="20" max="180" step="10" value="100" aria-label="页面缩放" disabled>
         </div>
       </div>

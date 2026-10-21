@@ -41,6 +41,8 @@ const appTitle = document.getElementById('app-title');
 const zoomValueEl = document.getElementById('zoom-value');
 const zoomSliderEl = document.getElementById('zoom-slider');
 const zoomWrapEl = document.getElementById('zoom-slider-wrap');
+const zoomStepOutEl = document.getElementById('zoom-step-out');
+const zoomStepInEl = document.getElementById('zoom-step-in');
 const autoSendCb = document.getElementById('auto-send-cb');
 const imagePreviewArea = document.getElementById('image-preview-area');
 const imageFileInput = document.getElementById('image-file-input');
@@ -452,6 +454,8 @@ function updateZoomDisplay() {
 function updateZoomEnabled() {
   const has = !!activeTabId;
   zoomSliderEl.disabled = !has;
+  zoomStepOutEl.disabled = !has;
+  zoomStepInEl.disabled = !has;
   zoomWrapEl.classList.toggle('disabled', !has);
 }
 
@@ -463,9 +467,17 @@ async function applyZoom(factor) {
   updateTitle();
 }
 
+function zoomStep(delta) {
+  const next = Math.min(1.8, Math.max(0.2, Math.round((currentZoom + delta) * 10) / 10));
+  if (next !== currentZoom) applyZoom(next);
+}
+
 async function zoomReset() {
   await applyZoom(1.0);
 }
+
+zoomStepOutEl.addEventListener('click', () => zoomStep(-0.1));
+zoomStepInEl.addEventListener('click', () => zoomStep(0.1));
 
 zoomSliderEl.addEventListener('input', () => {
   const pct = parseInt(zoomSliderEl.value, 10);
