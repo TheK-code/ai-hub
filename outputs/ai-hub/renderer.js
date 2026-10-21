@@ -40,8 +40,7 @@ const toastEl = document.getElementById('toast');
 const appTitle = document.getElementById('app-title');
 const zoomValueEl = document.getElementById('zoom-value');
 const zoomSliderEl = document.getElementById('zoom-slider');
-const zoomInBtnEl = document.getElementById('zoom-in-btn');
-const zoomOutBtnEl = document.getElementById('zoom-out-btn');
+const zoomWrapEl = document.getElementById('zoom-slider-wrap');
 const autoSendCb = document.getElementById('auto-send-cb');
 const imagePreviewArea = document.getElementById('image-preview-area');
 const imageFileInput = document.getElementById('image-file-input');
@@ -453,8 +452,7 @@ function updateZoomDisplay() {
 function updateZoomEnabled() {
   const has = !!activeTabId;
   zoomSliderEl.disabled = !has;
-  zoomInBtnEl.disabled = !has;
-  zoomOutBtnEl.disabled = !has;
+  zoomWrapEl.classList.toggle('disabled', !has);
 }
 
 async function applyZoom(factor) {
@@ -463,14 +461,6 @@ async function applyZoom(factor) {
   currentZoom = factor;
   updateZoomDisplay();
   updateTitle();
-}
-
-async function zoomIn() {
-  await applyZoom(Math.min(1.8, Math.round((currentZoom + 0.1) * 10) / 10));
-}
-
-async function zoomOut() {
-  await applyZoom(Math.max(0.2, Math.round((currentZoom - 0.1) * 10) / 10));
 }
 
 async function zoomReset() {
@@ -482,6 +472,9 @@ zoomSliderEl.addEventListener('input', () => {
   zoomValueEl.textContent = pct + '%';
   applyZoom(pct / 100);
 });
+
+zoomSliderEl.addEventListener('pointerdown', () => zoomWrapEl.classList.add('dragging'));
+window.addEventListener('pointerup', () => zoomWrapEl.classList.remove('dragging'));
 
 zoomSliderEl.addEventListener('dblclick', () => zoomReset());
 

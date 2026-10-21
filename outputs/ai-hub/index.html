@@ -96,53 +96,45 @@
       flex-shrink: 0;
     }
 
-    /* Zoom controls */
+    /* Zoom slider（仅一条滑块；悬停/拖动时左侧浮出百分比，双击重置 100%） */
     .zoom-controls {
       display: flex;
       align-items: center;
-      gap: 2px;
       -webkit-app-region: no-drag;
     }
-    .zoom-controls button {
-      width: 26px; height: 26px;
-      background: transparent;
-      border: none;
-      color: var(--text-secondary);
-      cursor: pointer;
-      border-radius: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      font-weight: 300;
-      line-height: 1;
-      transition: all var(--transition);
-    }
-    .zoom-controls button:hover { background: var(--bg-hover); color: var(--text-primary); }
-    .zoom-controls button:disabled { opacity: 0.3; cursor: default; }
-    .zoom-controls button:disabled:hover { background: transparent; color: var(--text-secondary); }
-
-    /* Zoom slider (percentage label overlaid above track) */
     .zoom-slider-wrap {
       position: relative;
-      width: 110px;
+      width: 104px;
       height: 28px;
       display: flex;
-      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      cursor: pointer;
       padding: 0 4px;
+      cursor: pointer;
     }
+    .zoom-slider-wrap.disabled { cursor: default; }
     .zoom-slider-wrap .zoom-value {
-      font-size: 11px;
+      position: absolute;
+      right: calc(100% + 8px);
+      top: 50%;
+      transform: translateY(-50%) scale(0.92);
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg-hover);
       color: var(--text-secondary);
-      line-height: 1;
-      pointer-events: none;
-      margin-bottom: 2px;
+      font-size: 11px;
+      line-height: 1.2;
       letter-spacing: 0.3px;
       white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--transition), transform var(--transition);
     }
+    .zoom-slider-wrap:hover .zoom-value,
+    .zoom-slider-wrap.dragging .zoom-value {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+    .zoom-slider-wrap.disabled .zoom-value { display: none; }
     #zoom-slider {
       width: 100%;
       height: 14px;
@@ -1133,12 +1125,10 @@
     </div>
     <div class="titlebar-right">
       <div class="zoom-controls">
-        <button onclick="zoomOut()" id="zoom-out-btn" title="缩小 (Ctrl+-)">&#x2212;</button>
         <div class="zoom-slider-wrap" id="zoom-slider-wrap" title="拖动调整缩放 · 双击重置为 100%">
           <span class="zoom-value" id="zoom-value">100%</span>
-          <input type="range" id="zoom-slider" min="20" max="180" step="10" value="100" disabled>
+          <input type="range" id="zoom-slider" min="20" max="180" step="10" value="100" aria-label="页面缩放" disabled>
         </div>
-        <button onclick="zoomIn()" id="zoom-in-btn" title="放大 (Ctrl+=)">+</button>
       </div>
       <div class="titlebar-sep"></div>
       <div class="window-controls">
