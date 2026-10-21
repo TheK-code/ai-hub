@@ -102,19 +102,20 @@
       align-items: center;
       -webkit-app-region: no-drag;
     }
+    /* 左侧 84px 是隐形「悬停桥」：面板浮在这块区域内，鼠标从滑块移向按钮
+       全程都在同一个悬停盒子里，不会中途丢 hover 导致面板收起 */
     .zoom-slider-wrap {
       position: relative;
-      width: 104px;
+      width: 188px;
       height: 28px;
       display: flex;
       align-items: center;
-      padding: 0 4px;
-      cursor: pointer;
+      padding: 0 4px 0 88px;
+      cursor: default;
     }
-    .zoom-slider-wrap.disabled { cursor: default; }
     .zoom-popover {
       position: absolute;
-      right: 100%;
+      left: 4px;
       top: 50%;
       display: flex;
       align-items: center;
