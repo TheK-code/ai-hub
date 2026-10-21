@@ -1,4 +1,4 @@
-const { app, BrowserWindow, BrowserView, Menu, clipboard, ipcMain, session, globalShortcut } = require('electron');
+const { app, BrowserWindow, BrowserView, Menu, clipboard, ipcMain, session, globalShortcut, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -108,16 +108,48 @@ const TITLEBAR_H = 38;
 const TABBAR_H = 0;   // 标签栏已移除，由标题栏显示当前服务名
 const BROADCAST_H_COLLAPSED = 36;  // 广播面板收起高度
 const BROADCAST_H_EXPANDED = 280;  // 广播面板展开高度（含图片预览区）
-const WIN_RESTORE_W = 800;  // 点"还原"直接回到的默认尺寸（=最小尺寸），不恢复最大化前的任意大小
+const WIN_RESTORE_W = 800;  // 默认窗体尺寸（=最小尺寸）：首次启动与点"还原"都用它
 const WIN_RESTORE_H = 520;
+
+// ── 窗口状态持久化（位置/尺寸/最大化）────────────────────────────────────────
+const WIN_STATE_PATH = path.join(app.getPath('userData'), 'window-state.json');
+
+function loadWindowState() {
+  try { return JSON.parse(fs.readFileSync(WIN_STATE_PATH, 'utf8')); } catch (e) { return null; }
+}
+
+function saveWindowState() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    const isMaximized = mainWindow.isMaximized();
+    const b = isMaximized ? mainWindow.getNormalBounds() : mainWindow.getBounds();
+    fs.writeFileSync(WIN_STATE_PATH, JSON.stringify({ ...b, isMaximized }));
+  } catch (e) { /* ignore */ }
+}
 let broadcastPanelHeight = BROADCAST_H_COLLAPSED;  // 当前广播面板高度
 let broadcastExpandedHeight = BROADCAST_H_EXPANDED;  // 记住用户拖动调节后的展开高度
 
 // ── 主窗口 ────────────────────────────────────────────────────────────────────
 function createMainWindow() {
+  // 恢复上次的窗体几何；无记录（首次启动）用默认窗体尺寸居中
+  const saved = loadWindowState();
+  const opts = { width: WIN_RESTORE_W, height: WIN_RESTORE_H, center: true };
+  if (saved && Number.isFinite(saved.width) && Number.isFinite(saved.height)) {
+    // 夹在当前显示器工作区内，换显示器/改分辨率后窗口不会跑出屏幕
+    const area = screen.getDisplayMatching({
+      x: saved.x ?? 0, y: saved.y ?? 0, width: saved.width, height: saved.height,
+    }).workArea;
+    const width = Math.max(WIN_RESTORE_W, Math.min(saved.width, area.width));
+    const height = Math.max(WIN_RESTORE_H, Math.min(saved.height, area.height));
+    opts.width = width;
+    opts.height = height;
+    opts.x = Math.min(Math.max(saved.x ?? area.x, area.x), area.x + area.width - width);
+    opts.y = Math.min(Math.max(saved.y ?? area.y, area.y), area.y + area.height - height);
+    delete opts.center;
+  }
+
   mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 900,
+    ...opts,
     minWidth: 800,
     minHeight: 520,
     frame: false,
@@ -132,7 +164,25 @@ function createMainWindow() {
   });
 
   mainWindow.loadFile('index.html');
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.once('ready-to-show', () => {
+    if (saved && saved.isMaximized) mainWindow.maximize();
+    mainWindow.show();
+  });
+
+  // 记住窗体状态：拖动/缩放防抖保存，关闭前同步保存
+  let stateSaveTimer = null;
+  const scheduleSaveWindowState = () => {
+    clearTimeout(stateSaveTimer);
+    stateSaveTimer = setTimeout(saveWindowState, 500);
+  };
+  mainWindow.on('resize', scheduleSaveWindowState);
+  mainWindow.on('move', scheduleSaveWindowState);
+  mainWindow.on('maximize', scheduleSaveWindowState);
+  mainWindow.on('unmaximize', scheduleSaveWindowState);
+  mainWindow.on('close', () => {
+    clearTimeout(stateSaveTimer);
+    saveWindowState();
+  });
 
 
   // 主窗口 resize → 重新调整当前 BrowserView 的 bounds

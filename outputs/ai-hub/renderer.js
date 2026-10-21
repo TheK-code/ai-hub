@@ -119,6 +119,9 @@ async function init() {
       updateTitle();
     }
   });
+
+  // 恢复上次打开的 AI 页面（监听已就绪，恢复过程的加载状态能正常显示）
+  await restoreSession();
 }
 
 // ── Local config (auto-send, etc.) ────────────────────────────────────────────
@@ -141,6 +144,31 @@ function saveLocalConfig() {
   try {
     localStorage.setItem('ai-hub-local-config', JSON.stringify({ autoSend, broadcastHeight: broadcastHeightCur }));
   } catch (e) { /* ignore */ }
+}
+
+// ── 会话恢复：上次打开的 AI 页面 + 当前停留的页面 ──────────────────────────────
+function persistSession() {
+  try {
+    const active = tabs.find(t => t.tabId === activeTabId);
+    localStorage.setItem('ai-hub-session', JSON.stringify({
+      serviceIds: tabs.map(t => t.serviceId),
+      activeServiceId: active ? active.serviceId : null,
+    }));
+  } catch (e) { /* ignore */ }
+}
+
+async function restoreSession() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('ai-hub-session') || 'null'); } catch (e) { return; }
+  if (!saved || !Array.isArray(saved.serviceIds) || saved.serviceIds.length === 0) return;
+  for (const sid of saved.serviceIds) {
+    if (!services.some(sv => sv.id === sid && sv.enabled)) continue;
+    await openService(sid);
+  }
+  if (saved.activeServiceId) {
+    const t = tabs.find(t => t.serviceId === saved.activeServiceId);
+    if (t) await switchTab(t.tabId);
+  }
 }
 
 // ── Sidebar ───────────────────────────────────────────────────────────────────
@@ -355,6 +383,7 @@ async function openService(serviceId) {
   updateSidebarActive();
   renderBroadcastTargets();
   updateTitle();
+  persistSession();
 }
 
 // ── Tab Management ────────────────────────────────────────────────────────────
@@ -369,6 +398,7 @@ async function switchTab(tabId) {
 
   renderBroadcastTargets();
   updateTitle();
+  persistSession();
 }
 
 async function closeTab(tabId) {
@@ -397,6 +427,7 @@ async function closeTab(tabId) {
   updateSidebarActive();
   renderBroadcastTargets();
   updateTitle();
+  persistSession();
 }
 
 function updateTitle() {
@@ -606,6 +637,7 @@ async function sendBroadcast() {
     await Promise.all(newTabPromises);
     updateSidebarActive();
     updateTitle();
+    persistSession();
   }
 
   // 等待新 tab 加载（最多等 10 秒）
