@@ -20,7 +20,7 @@ const AI_SERVICES = [
   { id: 'deepseek',   name: 'DeepSeek',    url: 'https://chat.deepseek.com', color: '#1a56db' },
   { id: 'poe',        name: 'Poe',         url: 'https://poe.com',        color: '#5a47e0' },
   { id: 'grok',       name: 'Grok',        url: 'https://grok.com',       color: '#1d9bf0' },
-  { id: 'copilot',    name: 'Copilot',     url: 'https://www.copilot.com', color: '#0078d4' },
+  { id: 'copilot',    name: 'Copilot',     url: 'https://copilot.cloud.microsoft/chat', color: '#0078d4' },
 ];
 
 // ── 服务配置持久化 ────────────────────────────────────────────────────────────
