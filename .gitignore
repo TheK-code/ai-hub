@@ -1,6 +1,13 @@
-# 依赖包（266MB，npm install 可重建）
+# 依赖包（npm install 可重建）
 node_modules/
 
 # 日志与临时文件
 *.log
 *.tmp
+
+# 构建产物
+dist/
+
+# 系统文件
+.DS_Store
+Thumbs.db
