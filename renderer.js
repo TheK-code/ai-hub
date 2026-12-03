@@ -89,6 +89,11 @@ async function init() {
   await loadHistoryFromStorage();
   loadLocalConfig();
   renderSidebar();
+  // 自定义服务图标抓取完成后刷新侧边栏
+  window.api.onServicesUpdated(async () => {
+    services = await window.api.getServices();
+    renderSidebar();
+  });
   renderQuickPrompts();
   setupImageHandlers();
   setupClipboardImport();
@@ -197,6 +202,14 @@ function renderSidebar() {
     sidebar.appendChild(createServiceEl(svc));
   });
 
+  // 添加自定义服务
+  const addBtn = document.createElement('div');
+  addBtn.className = 'service-item add-service';
+  addBtn.title = '添加自定义 AI 服务';
+  addBtn.innerHTML = '<div class="svc-icon">+</div>';
+  addBtn.addEventListener('click', openServiceModal);
+  sidebar.appendChild(addBtn);
+
   updateSidebarActive();
 }
 
@@ -225,11 +238,12 @@ function createServiceEl(svc) {
     openService(svc.id);
   });
 
-  // 右键：切换启用/禁用
+  // 右键：切换启用/禁用（自定义服务弹出菜单：启用/禁用、删除）
   el.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    toggleServiceEnabled(svc.id);
+    if (svc.custom) showServiceMenu(e.clientX, e.clientY, svc);
+    else toggleServiceEnabled(svc.id);
   });
 
   // 拖拽（仅启用的服务）
@@ -338,6 +352,97 @@ function toggleServiceEnabled(serviceId) {
 
   renderSidebar();
 }
+
+// ── 自定义服务：添加/删除 ──────────────────────────────────────────────────────
+const serviceModalEl = document.getElementById('service-modal');
+const serviceNameEl = document.getElementById('service-name');
+const serviceUrlEl = document.getElementById('service-url');
+const serviceMenuEl = document.getElementById('service-menu');
+
+function openServiceModal() {
+  serviceNameEl.value = '';
+  serviceUrlEl.value = '';
+  serviceModalEl.classList.add('show');
+  // BrowserView 会盖住弹窗，先隐藏
+  window.api.setViewsVisible(false);
+  serviceNameEl.focus();
+}
+
+function closeServiceModal() {
+  serviceModalEl.classList.remove('show');
+  window.api.setViewsVisible(true);
+}
+
+async function submitServiceModal() {
+  const name = serviceNameEl.value.trim();
+  const url = serviceUrlEl.value.trim();
+  if (!name) return showToast('请输入服务名称', 'error');
+  if (!url) return showToast('请输入网址', 'error');
+  const result = await window.api.addCustomService({ name, url });
+  if (!result || !result.ok) {
+    showToast((result && result.error) || '添加失败', 'error');
+    return;
+  }
+  services = await window.api.getServices();
+  renderSidebar();
+  closeServiceModal();
+  showToast('已添加「' + name + '」');
+}
+
+function hideServiceMenu() {
+  serviceMenuEl.classList.remove('show');
+}
+
+function showServiceMenu(x, y, svc) {
+  serviceMenuEl.innerHTML = '';
+  const toggleItem = document.createElement('div');
+  toggleItem.className = 'sm-item';
+  toggleItem.textContent = svc.enabled ? '禁用服务' : '启用服务';
+  toggleItem.addEventListener('click', () => {
+    hideServiceMenu();
+    toggleServiceEnabled(svc.id);
+  });
+  const deleteItem = document.createElement('div');
+  deleteItem.className = 'sm-item danger';
+  deleteItem.textContent = '删除服务';
+  deleteItem.addEventListener('click', () => {
+    hideServiceMenu();
+    deleteCustomService(svc);
+  });
+  serviceMenuEl.append(toggleItem, deleteItem);
+  serviceMenuEl.classList.add('show');
+  serviceMenuEl.style.left = Math.max(4, Math.min(x, window.innerWidth - 160)) + 'px';
+  serviceMenuEl.style.top = Math.max(4, Math.min(y, window.innerHeight - 90)) + 'px';
+}
+
+async function deleteCustomService(svc) {
+  const tab = tabs.find(t => t.serviceId === svc.id);
+  if (tab) {
+    // 关闭对应标签（会清理 BrowserView 和分区数据）
+    await closeTab(tab.tabId);
+  }
+  await window.api.removeCustomService(svc.id);
+  services = await window.api.getServices();
+  renderSidebar();
+  showToast('已删除「' + svc.name + '」');
+}
+
+serviceModalEl.addEventListener('click', (e) => {
+  if (e.target === serviceModalEl) closeServiceModal();
+});
+document.getElementById('service-close').addEventListener('click', closeServiceModal);
+document.getElementById('service-cancel').addEventListener('click', closeServiceModal);
+document.getElementById('service-submit').addEventListener('click', submitServiceModal);
+[serviceNameEl, serviceUrlEl].forEach(input => {
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitServiceModal();
+    if (e.key === 'Escape') closeServiceModal();
+  });
+});
+document.addEventListener('click', (e) => {
+  if (!serviceMenuEl.contains(e.target)) hideServiceMenu();
+});
+window.addEventListener('blur', hideServiceMenu);
 
 function updateSidebarActive() {
   document.querySelectorAll('.service-item').forEach(el => {

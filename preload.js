@@ -7,6 +7,15 @@ contextBridge.exposeInMainWorld('api', {
   // 更新服务配置（顺序、启用状态）
   updateServiceConfig: (data) => ipcRenderer.invoke('update-service-config', data),
 
+  // 自定义服务：添加 / 删除
+  addCustomService: (data) => ipcRenderer.invoke('add-custom-service', data),
+  removeCustomService: (id) => ipcRenderer.invoke('remove-custom-service', { id }),
+
+  // 服务列表变化（如自定义服务图标就绪）
+  onServicesUpdated: (callback) => {
+    ipcRenderer.on('services-updated', () => callback());
+  },
+
   // 标签管理
   createTab: (serviceId) => ipcRenderer.invoke('create-tab', { serviceId }),
   activateTab: (tabId) => ipcRenderer.invoke('activate-tab', { tabId }),

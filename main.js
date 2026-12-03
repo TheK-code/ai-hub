@@ -1,4 +1,4 @@
-const { app, BrowserWindow, BrowserView, Menu, clipboard, ipcMain, session, globalShortcut, screen } = require('electron');
+const { app, BrowserWindow, BrowserView, Menu, clipboard, ipcMain, session, globalShortcut, screen, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -43,10 +43,60 @@ function saveServiceConfig(config) {
   } catch (e) { warn('[Config] save failed:', e.message); }
 }
 
+// ── 自定义服务（用户自己添加的网页 AI）──────────────────────────────────────
+const CUSTOM_ICON_DIR = path.join(app.getPath('userData'), 'custom-icons');
+const CUSTOM_COLORS = ['#0ec8a9', '#615ced', '#1a56db', '#cc785c', '#10a37f', '#f59e0b', '#ec4899', '#64748b'];
+
+function getCustomServices() {
+  const config = loadServiceConfig();
+  return (config && Array.isArray(config.custom)) ? config.custom : [];
+}
+
+function findServiceById(id) {
+  return AI_SERVICES.find(s => s.id === id) || getCustomServices().find(s => s.id === id) || null;
+}
+
+function pickCustomColor(name) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return CUSTOM_COLORS[h % CUSTOM_COLORS.length];
+}
+
+function getCustomIconPath(id) {
+  for (const ext of ['png', 'ico', 'svg']) {
+    const p = path.join(CUSTOM_ICON_DIR, `${id}.${ext}`);
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+// 尝试抓取站点 favicon 作为图标（失败就用首字母占位）
+async function fetchCustomIcon(id, pageUrl) {
+  try {
+    const host = new URL(pageUrl).host;
+    fs.mkdirSync(CUSTOM_ICON_DIR, { recursive: true });
+    for (const candidate of [`https://${host}/favicon.ico`, `https://${host}/favicon.png`]) {
+      try {
+        const res = await net.fetch(candidate, { signal: AbortSignal.timeout(8000) });
+        if (!res.ok) continue;
+        const type = (res.headers.get('content-type') || '').toLowerCase();
+        const ext = type.includes('png') ? 'png' : type.includes('svg') ? 'svg' : 'ico';
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length < 100 || buf.length > 512 * 1024) continue;
+        fs.writeFileSync(path.join(CUSTOM_ICON_DIR, `${id}.${ext}`), buf);
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('services-updated');
+        return;
+      } catch (e) { /* 尝试下一个候选 */ }
+    }
+  } catch (e) { /* 忽略 */ }
+}
+
 // 获取带配置的服务列表（enabled + order）
 function getServicesWithConfig() {
   const config = loadServiceConfig();
-  const defaultOrder = AI_SERVICES.map(s => s.id);
+  const customServices = (config && Array.isArray(config.custom)) ? config.custom : [];
+  const allServices = [...AI_SERVICES, ...customServices];
+  const defaultOrder = allServices.map(s => s.id);
   const enabledMap = {};
   let order = defaultOrder;
 
@@ -56,7 +106,7 @@ function getServicesWithConfig() {
   }
 
   // 确保所有 id 都在 order 中
-  for (const s of AI_SERVICES) {
+  for (const s of allServices) {
     if (!order.includes(s.id)) order.push(s.id);
   }
 
@@ -64,14 +114,19 @@ function getServicesWithConfig() {
   const faviconDir = path.join(__dirname, 'favicons');
   const ordered = [];
   for (const id of order) {
-    const svc = AI_SERVICES.find(s => s.id === id);
+    const svc = allServices.find(s => s.id === id);
     if (!svc) continue;
-    const faviconPath = path.join(faviconDir, `${id}.png`);
-    const hasFavicon = fs.existsSync(faviconPath);
+    let faviconPath = null;
+    if (svc.custom) {
+      faviconPath = getCustomIconPath(id);
+    } else {
+      const p = path.join(faviconDir, `${id}.png`);
+      if (fs.existsSync(p)) faviconPath = p;
+    }
     ordered.push({
       ...svc,
       enabled: enabledMap[id] !== false,  // 默认启用
-      faviconPath: hasFavicon ? faviconPath : null,
+      faviconPath,
     });
   }
   return ordered;
@@ -229,7 +284,7 @@ function getViewBounds() {
 const HIDDEN_BOUNDS = { x: 0, y: 0, width: 0, height: 0 };
 
 function createView(tabId, serviceId) {
-  const service = AI_SERVICES.find(s => s.id === serviceId);
+  const service = findServiceById(serviceId);
   if (!service) return null;
 
   // 每个 tab 使用独立的 partition，保证登录状态隔离且持久
@@ -816,6 +871,47 @@ ipcMain.handle('update-service-config', (event, { order, enabled }) => {
   const config = loadServiceConfig() || {};
   if (order) config.order = order;
   if (enabled) config.enabled = enabled;
+  saveServiceConfig(config);
+  return { ok: true };
+});
+
+ipcMain.handle('add-custom-service', (event, { name, url }) => {
+  name = String(name || '').trim();
+  url = String(url || '').trim();
+  if (!name) return { ok: false, error: '名称不能为空' };
+  if (url.length > 2048) return { ok: false, error: '网址过长' };
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = 'https://' + url;
+  let parsed;
+  try { parsed = new URL(url); } catch (e) { return { ok: false, error: '网址格式不正确' }; }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return { ok: false, error: '仅支持 http / https 网址' };
+  }
+
+  const config = loadServiceConfig() || {};
+  const custom = Array.isArray(config.custom) ? config.custom : [];
+  if (custom.some(s => s.url === url)) return { ok: false, error: '该网址已存在' };
+  if ([...AI_SERVICES, ...custom].some(s => s.name === name)) return { ok: false, error: '该名称已存在' };
+
+  const id = 'custom-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  custom.push({ id, name, url, color: pickCustomColor(name), custom: true });
+  config.custom = custom;
+  // 首次添加时 order 可能不存在：先取当前完整顺序再追加，避免自定义服务跑到最前
+  const baseOrder = (Array.isArray(config.order) && config.order.length)
+    ? config.order.slice()
+    : getServicesWithConfig().map(s => s.id);
+  if (!baseOrder.includes(id)) baseOrder.push(id);
+  config.order = baseOrder;
+  saveServiceConfig(config);
+
+  fetchCustomIcon(id, url);
+  return { ok: true, id };
+});
+
+ipcMain.handle('remove-custom-service', (event, { id }) => {
+  const config = loadServiceConfig() || {};
+  config.custom = (config.custom || []).filter(s => s.id !== id);
+  if (Array.isArray(config.order)) config.order = config.order.filter(x => x !== id);
+  if (config.enabled) delete config.enabled[id];
   saveServiceConfig(config);
   return { ok: true };
 });

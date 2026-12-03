@@ -7,6 +7,7 @@
 ## 功能
 
 - **13 个内置服务**：ChatGPT、Claude、Gemini、豆包、Kimi、通义千问、文心一言、智谱清言、DeepSeek、Poe、Grok、Copilot、WorkBuddy
+- **自定义服务**：侧边栏底部「+」添加任意网页版 AI（填名称和网址即可），独立登录空间，右键可禁用/删除，重启后保留
 - **登录态隔离与持久化**：每个服务独立 `session partition`，互相不干扰，重启后无需重新登录
 - **广播 Prompt**：底部面板输入一次，勾选多个服务后同时发送（Ctrl+Enter）
 - **同屏对比**：把各服务回答抽成卡片平铺对比，支持一键汇总分析；对比视图里可直接改 Prompt 重跑
@@ -43,6 +44,14 @@ npm start
 ```bash
 npm config set electron_mirror https://npmmirror.com/mirrors/electron/
 ```
+
+## 添加自定义服务
+
+内置列表之外的网页版 AI，可以自己加进来：
+
+1. 点侧边栏最底部的「+」，填写显示名称和网址（`https://` 可省略，自动补齐）后点「添加」
+2. 新服务出现在侧边栏末尾，点击即打开；使用独立的登录空间，首次在页面内登录一次即可长期记住
+3. 右键自定义服务可「禁用」或「删除」；添加/删除会写入 `%APPDATA%/ai-hub/services-config.json`，重启后保留
 
 ## 快捷键
 

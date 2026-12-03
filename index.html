@@ -299,6 +299,21 @@
       flex-shrink: 0;
     }
 
+    /* 添加自定义服务按钮 */
+    .add-service .svc-icon {
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 22px;
+      font-weight: 300;
+      line-height: 1;
+      transition: all var(--transition);
+    }
+    .add-service:hover .svc-icon {
+      color: var(--text-primary);
+      border-color: var(--text-muted);
+    }
+
     /* Active indicator: small dot at bottom-right */
     .service-item .active-dot {
       position: absolute;
@@ -727,6 +742,124 @@
       border-radius: 4px;
       border: 1px solid var(--border);
     }
+
+    /* ── Service Modal（自定义服务） ───────────────────────────────── */
+    #service-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+    #service-modal.show { display: flex; }
+    #service-content {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 420px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #service-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    #service-header h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    #service-close {
+      width: 28px; height: 28px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    #service-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+    #service-body {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #service-body label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    #service-body input {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--text-primary);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    #service-body input:focus { border-color: var(--accent); }
+    #service-hint {
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+    #service-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 4px 20px 16px;
+    }
+    #service-footer button {
+      padding: 7px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    #service-footer button:hover { background: var(--bg-active); }
+    #service-footer button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    #service-footer button.primary:hover { filter: brightness(1.1); }
+
+    /* 自定义服务右键菜单 */
+    #service-menu {
+      position: fixed;
+      z-index: 3000;
+      display: none;
+      min-width: 150px;
+      padding: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    #service-menu.show { display: block; }
+    #service-menu .sm-item {
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    #service-menu .sm-item:hover { background: var(--bg-hover); }
+    #service-menu .sm-item.danger { color: #f87171; }
 
     /* ── History Modal ─────────────────────────────────────────────── */
     #history-modal {
@@ -1251,6 +1384,31 @@
       </div>
     </div>
   </div>
+
+  <!-- Service Modal（添加自定义 AI 服务） -->
+  <div id="service-modal">
+    <div id="service-content">
+      <div id="service-header">
+        <h3>添加自定义 AI 服务</h3>
+        <button id="service-close">&#x2715;</button>
+      </div>
+      <div id="service-body">
+        <label>名称
+          <input id="service-name" maxlength="24" placeholder="例如 My AI" autocomplete="off">
+        </label>
+        <label>网址
+          <input id="service-url" spellcheck="false" placeholder="https://example.com/chat" autocomplete="off">
+        </label>
+        <div id="service-hint">任意网页版 AI 服务都可以添加。每个服务使用独立登录空间，首次打开需在页面内登录，之后自动记住。</div>
+      </div>
+      <div id="service-footer">
+        <button id="service-cancel">取消</button>
+        <button id="service-submit" class="primary">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="service-menu"></div>
 
   <!-- History Modal -->
   <div id="history-modal">
