@@ -1,4 +1,4 @@
-const { app, BrowserWindow, BrowserView, Menu, clipboard, ipcMain, session, globalShortcut, screen, net } = require('electron');
+const { app, BrowserWindow, BrowserView, Menu, clipboard, ipcMain, session, globalShortcut, screen, net, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -459,7 +459,12 @@ function paste()     { const v = views.get(activeTabId); if (v) v.webContents.pa
 function copy()      { const v = views.get(activeTabId); if (v) v.webContents.copy(); }
 function cut()       { const v = views.get(activeTabId); if (v) v.webContents.cut(); }
 function selectAll() { const v = views.get(activeTabId); if (v) v.webContents.selectAll(); }
-function openExternal() { const v = views.get(activeTabId); if (v) require('electron').shell.openExternal(v.webContents.getURL()); }
+function openExternal() {
+  const v = views.get(activeTabId);
+  if (!v) return;
+  const url = v.webContents.getURL();
+  if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+}
 
 // ── 广播注入脚本 ──────────────────────────────────────────────────────────────
 // 将文本注入到页面的输入框中，尝试多种策略适配不同 AI 服务
@@ -1247,6 +1252,8 @@ ipcMain.handle('navigate', (event, { tabId, url }) => {
   if (view) view.webContents.loadURL(url);
   return { ok: true };
 });
+
+ipcMain.handle('open-in-browser', () => { openExternal(); });
 
 ipcMain.handle('get-view-info', (event, { tabId }) => {
   const view = views.get(tabId);

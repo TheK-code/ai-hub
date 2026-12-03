@@ -49,6 +49,9 @@ contextBridge.exposeInMainWorld('api', {
 
   // 导航
   navigate: (tabId, url) => ipcRenderer.invoke('navigate', { tabId, url }),
+
+  // 在系统默认浏览器中打开当前页面
+  openInBrowser: () => ipcRenderer.invoke('open-in-browser'),
   getViewInfo: (tabId) => ipcRenderer.invoke('get-view-info', { tabId }),
 
   // 窗口控制

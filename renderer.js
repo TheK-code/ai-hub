@@ -43,6 +43,7 @@ const zoomSliderEl = document.getElementById('zoom-slider');
 const zoomWrapEl = document.getElementById('zoom-slider-wrap');
 const zoomStepOutEl = document.getElementById('zoom-step-out');
 const zoomStepInEl = document.getElementById('zoom-step-in');
+const openExternalBtn = document.getElementById('open-external');
 const autoSendCb = document.getElementById('auto-send-cb');
 const imagePreviewArea = document.getElementById('image-preview-area');
 const imageFileInput = document.getElementById('image-file-input');
@@ -562,6 +563,7 @@ function updateZoomEnabled() {
   zoomStepOutEl.disabled = !has;
   zoomStepInEl.disabled = !has;
   zoomWrapEl.classList.toggle('disabled', !has);
+  openExternalBtn.disabled = !has;
 }
 
 async function applyZoom(factor) {
@@ -594,6 +596,10 @@ zoomSliderEl.addEventListener('pointerdown', () => zoomWrapEl.classList.add('dra
 window.addEventListener('pointerup', () => zoomWrapEl.classList.remove('dragging'));
 
 zoomSliderEl.addEventListener('dblclick', () => zoomReset());
+
+openExternalBtn.addEventListener('click', () => {
+  if (activeTabId) window.api.openInBrowser();
+});
 
 // ── Broadcast Panel ───────────────────────────────────────────────────────────
 // 状态（开/关、高度）真身在主进程，renderer 收 broadcast-panel-state 事件后同步 UI

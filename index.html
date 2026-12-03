@@ -189,6 +189,27 @@
     #zoom-slider:active::-webkit-slider-thumb { background: var(--accent); }
     #zoom-slider:disabled { opacity: 0.35; cursor: default; }
 
+    /* 在浏览器中打开当前页面 */
+    #open-external {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-app-region: no-drag;
+      transition: background var(--transition), color var(--transition);
+    }
+    #open-external:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
+    #open-external:active:not(:disabled) { background: var(--bg-active); }
+    #open-external:disabled { opacity: 0.35; cursor: default; }
+    #open-external svg { pointer-events: none; }
+
     /* Window controls (Qoder/Windows 风格：通高、贴边、SVG 图标) */
     #titlebar .window-controls {
       display: flex;
@@ -1294,6 +1315,12 @@
           <input type="range" id="zoom-slider" min="20" max="180" step="10" value="100" aria-label="页面缩放" disabled>
         </div>
       </div>
+      <button id="open-external" title="在浏览器中打开当前页面" aria-label="在浏览器中打开当前页面" disabled>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M6.5 3H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M9.5 2.5h4v4M13.2 2.8 7.5 8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
       <div class="titlebar-sep"></div>
       <div class="window-controls">
         <button onclick="window.api.winMinimize()" title="最小化" aria-label="最小化">
