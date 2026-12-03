@@ -1,12 +1,12 @@
 # AI Hub · 多 AI 服务聚合浏览器
 
-一个基于 Electron 的 Windows 桌面应用：把 ChatGPT、Claude、Gemini、豆包、Kimi、Copilot 等 12 个 AI 聊天服务收进同一个窗口，**一次输入同时发给多个 AI，并同屏对比回答**。
+一个基于 Electron 的 Windows 桌面应用：把 ChatGPT、Claude、Gemini、豆包、Kimi、Copilot 等 13 个 AI 服务收进同一个窗口，**一次输入同时发给多个 AI，并同屏对比回答**。
 
 每个服务使用独立的会话分区，登录一次长期有效；侧边栏一键切换，像浏览器标签一样管理。
 
 ## 功能
 
-- **12 个内置服务**：ChatGPT、Claude、Gemini、豆包、Kimi、通义千问、文心一言、智谱清言、DeepSeek、Poe、Grok、Copilot
+- **13 个内置服务**：ChatGPT、Claude、Gemini、豆包、Kimi、通义千问、文心一言、智谱清言、DeepSeek、Poe、Grok、Copilot、WorkBuddy
 - **登录态隔离与持久化**：每个服务独立 `session partition`，互相不干扰，重启后无需重新登录
 - **广播 Prompt**：底部面板输入一次，勾选多个服务后同时发送（Ctrl+Enter）
 - **同屏对比**：把各服务回答抽成卡片平铺对比，支持一键汇总分析；对比视图里可直接改 Prompt 重跑

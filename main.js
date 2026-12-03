@@ -21,6 +21,7 @@ const AI_SERVICES = [
   { id: 'poe',        name: 'Poe',         url: 'https://poe.com',        color: '#5a47e0' },
   { id: 'grok',       name: 'Grok',        url: 'https://grok.com',       color: '#1d9bf0' },
   { id: 'copilot',    name: 'Copilot',     url: 'https://copilot.cloud.microsoft/chat', color: '#0078d4' },
+  { id: 'workbuddy',  name: 'WorkBuddy',   url: 'https://www.workbuddy.cn/app', color: '#0EC8A9' },
 ];
 
 // ── 服务配置持久化 ────────────────────────────────────────────────────────────
